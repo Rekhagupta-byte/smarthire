@@ -1,87 +1,119 @@
-# SmartHire — Enterprise Recruitment & Applicant Tracking System
+﻿# SmartHire
 
-SmartHire is a full-stack Recruitment and Applicant Tracking System (ATS) built with **Java 21**, **Spring Boot 3**, **Spring Security + JWT**, **MySQL 8**, **Flyway**, **React (Vite)**, **Tailwind CSS**, and **Docker**.
+SmartHire is a recruitment and applicant tracking system (ATS) with separate candidate, recruiter, and administrator experiences. The application uses a Spring Boot REST API, a React web client, and MySQL persistence.
 
 ## Features
-- **Authentication & RBAC:** Candidate/Recruiter registration, BCrypt password hashing, stateless JWT login, SHA-256 hashed forgot/reset password flow, and role-based endpoints (`CANDIDATE`, `RECRUITER`, `ADMIN`).
-- **Candidate Portal:** Profile management (skills, education, experience), PDF resume upload (`%PDF` magic-byte validated, max 5MB), job search/filtering/sorting/pagination, one-click apply, application withdrawal, chronological status history, and interview tracking.
-- **Recruiter ATS:** Company profile setup, job CRUD/closure/deadline expiration, applicant pipeline management (`APPLIED → UNDER_REVIEW → SHORTLISTED → INTERVIEW_SCHEDULED → SELECTED / REJECTED`), resume downloads, interview scheduling/rescheduling/cancellation/feedback, and recruitment metrics.
-- **Notifications:** Persisted in-app notification center + SMTP email alerts via `JavaMailSender`.
-- **Administrator Portal:** Platform analytics, user account activation/suspension, company directory, and job/application monitoring.
+
+- **Authentication:** Candidate and recruiter registration, JWT login, BCrypt password storage, password reset, and role-protected API routes.
+- **Candidate portal:** Profile and resume management, job search and filters, applications, status history, and interview tracking.
+- **Recruiter portal:** Company profile, job management, applicant pipeline, resume access, interview scheduling and feedback, and recruitment metrics.
+- **Notifications:** In-app notifications and optional SMTP email delivery.
+- **Administrator portal:** Platform metrics and tools to manage accounts, companies, jobs, and applications.
+- **Resume uploads:** PDF validation by file signature and a 5 MB limit. Local files are stored outside application resources.
+
+## Screenshots
+
+| Administrator dashboard | Company directory |
+| --- | --- |
+| ![Administrator dashboard](docs/screenshots/01-admin-dashboard.png) | ![Registered companies](docs/screenshots/02-admin-companies.png) |
+
+| Recruiter dashboard | Recruiter job management |
+| --- | --- |
+| ![Recruiter dashboard](docs/screenshots/03-recruiter-dashboard.png) | ![Recruiter job management](docs/screenshots/04-recruiter-jobs.png) |
+
+| Candidate applications | Candidate interviews |
+| --- | --- |
+| ![Candidate applications](docs/screenshots/05-candidate-applications.png) | ![Candidate interviews](docs/screenshots/06-candidate-interviews.png) |
+
+## Technology
+
+| Area | Technology |
+| --- | --- |
+| Backend | Java 21, Spring Boot 3, Spring Security, Spring Data JPA, Bean Validation |
+| Database | MySQL 8, Flyway |
+| Frontend | React 18, Vite, Tailwind CSS, Axios |
+| API docs | OpenAPI / Swagger UI |
+| Operations | Docker Compose, Actuator |
+| Tests | JUnit 5, Mockito, MockMvc, Spring Security Test |
 
 ## Architecture
+
 ```text
-React (Vite + Tailwind + Axios)
-        │  REST JSON + Bearer JWT
-        ▼
-Spring Security (CorsFilter → JwtAuthenticationFilter → RBAC)
-        │
-        ▼
-Thin Controllers (@Valid DTOs) → @Transactional Services → Spring Data JPA → MySQL 8
-                                        │
-                                        ├── Local Disk PDF Storage (/uploads/resumes)
-                                        └── SMTP Email (JavaMailSender)
+React + Vite
+   │ REST JSON + Bearer JWT
+   ▼
+Spring Security → Controllers and DTOs → Services → Spring Data JPA → MySQL
+                                        ├─ PDF resume storage
+                                        └─ Optional SMTP email
 ```
 
-## Database Schema (12 Normalized Tables)
-1. `users`
-2. `companies`
-3. `candidates` (1:1 with `users`)
-4. `recruiters` (1:1 with `users`, N:1 with `companies`)
-5. `jobs`
-6. `job_skills` (1:N with `jobs`)
-7. `resumes` (1:N with `candidates`)
-8. `applications` (M:N junction with `UNIQUE(job_id, candidate_id)`)
-9. `application_status_history` (audit log)
-10. `interviews`
-11. `notifications`
-12. `password_reset_tokens`
+The backend is organized by domain (`auth`, `candidate`, `recruiter`, `job`, `application`, `interview`, `notification`, and `admin`). Flyway owns schema changes; Hibernate runs with schema validation.
 
-SQL scripts for manual inspection live in `database/`: `01_schema.sql`, `02_seed_data.sql`, and `03_test_queries.sql`.
+The application schema is created by `smarthire-backend/src/main/resources/db/migration/V1__init_schema.sql`. The SQL files in `database/` are provided for inspection and development queries; don’t run `database/01_schema.sql` against a database already initialized by Flyway.
 
-## Local Setup
+## Local setup (Windows)
 
-### 1. Database
-Run `database/01_schema.sql` in MySQL 8 (or let Flyway create tables automatically inside `smarthire_db`).
+### Prerequisites
 
-### 2. Backend (`smarthire-backend/`)
-1. Copy `smarthire-backend/.env.example` to `.env` or set environment variables (`DB_PASSWORD`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`).
-2. Import `smarthire-backend` into **Eclipse Enterprise** (`File → Import → Maven → Existing Maven Projects`) or run:
-   ```bash
-   cd smarthire-backend
-   mvn spring-boot:run
-   ```
-3. Swagger UI: `http://localhost:8080/swagger-ui.html`
+- Docker Desktop with Docker Compose
+- JDK 21, Maven, Node.js, and npm for running the test and build commands below
 
-### 3. Frontend (`smarthire-frontend/`)
-1. Copy `smarthire-frontend/.env.example` to `.env`.
-2. Install and run:
-   ```bash
-   cd smarthire-frontend
-   npm install
-   npm run dev
-   ```
-3. Open `http://localhost:5173`.
+### Docker Compose setup
 
-## Docker Deployment
-1. Copy `.env.example` to `.env` at `d:\smarthire\.env` and fill in `DB_PASSWORD`, `JWT_SECRET`, and `ADMIN_PASSWORD`.
-2. Start the full stack:
-   ```bash
-   docker compose up --build -d
-   ```
+From the repository root:
 
-## Demo Workflow
-1. **Admin:** Log in with `ADMIN_EMAIL` / `ADMIN_PASSWORD` from `.env` → `/admin/dashboard`.
-2. **Recruiter:** Register at `/register` → Create Company → Post a Job → Review Applicants → Schedule Interview.
-3. **Candidate:** Register at `/register` → Complete Profile & Upload PDF Resume → Search & Apply → Track Status & Interviews.
+```powershell
+Copy-Item .env.example .env
+```
 
-## Running Backend Tests
-```bash
-cd smarthire-backend
+Edit `.env` and replace `DB_PASSWORD`, `JWT_SECRET`, and `ADMIN_PASSWORD` with local values. Then start the services:
+
+```powershell
+docker compose up --build -d
+```
+
+Check service output with `docker compose ps` and `docker compose logs -f backend`. The frontend is served at `http://localhost:5173`, the API at `http://localhost:8080`, and Swagger UI at `http://localhost:8080/swagger-ui.html`.
+
+## Demo flow
+
+1. Register a recruiter and create a company profile.
+2. Post a job and review the applicant pipeline.
+3. Register a candidate, complete the profile, upload a PDF resume, and apply for a job.
+4. Schedule and track an interview from recruiter and candidate views.
+5. Configure `ADMIN_EMAIL` and `ADMIN_PASSWORD` before startup to use the administrator account.
+
+No demo passwords are published here. Use local-only credentials and do not reuse them in a deployed environment.
+
+## Tests and production build
+
+Backend tests:
+
+```powershell
+cd D:\smarthire\smarthire-backend
 mvn test
 ```
 
-## Future Enhancements
-- Cloud S3 object storage for resumes
-- Refresh token rotation & Redis rate limiting
-- Real-time WebSocket notifications
+Frontend lint and build:
+
+```powershell
+cd D:\smarthire\smarthire-frontend
+npm install
+npm run lint
+npm run build
+```
+
+## Configuration and security
+
+The root `.env.example` documents variables used by Docker Compose and the application. It contains placeholders, not working secrets. Docker Compose reads the root `.env` file; for local processes, set required variables in the shell or your IDE run configuration. Keep `.env`, SMTP credentials, database passwords, JWT signing secrets, and admin credentials out of Git.
+
+Production settings are in `smarthire-backend/src/main/resources/application-prod.properties`. Set `SPRING_PROFILES_ACTIVE=prod`, provide strong secrets and the production database connection, and configure SMTP if email delivery is needed. Resume files are persisted in the `smarthire_resumes` Docker volume when using Compose.
+
+## Repository layout
+
+```text
+smarthire-backend/   Spring Boot API, Flyway migration, backend tests
+smarthire-frontend/  React application and Docker/Nginx configuration
+database/            SQL reference, seed, and test-query scripts
+docker-compose.yml   MySQL, backend, and frontend services
+.env.example         Local configuration template
+```
