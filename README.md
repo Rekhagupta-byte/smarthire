@@ -25,6 +25,17 @@ SmartHire is a recruitment and applicant tracking system (ATS) with separate can
 | --- | --- |
 | ![Candidate applications](docs/screenshots/05-candidate-applications.png) | ![Candidate interviews](docs/screenshots/06-candidate-interviews.png) |
 
+| Administrator platform jobs | Candidate job search |
+| --- | --- |
+| ![Administrator platform jobs](docs/screenshots/07-admin-platform-jobs.png) | ![Candidate job search empty state](docs/screenshots/08-candidate-job-search.png) |
+
+| Candidate notifications | Account registration |
+| --- | --- |
+| ![Candidate notifications](docs/screenshots/09-candidate-notifications.png) | ![Account registration](docs/screenshots/10-registration.png) |
+
+| Recruiter company profile | Recruiter interview management |
+| --- | --- |
+| ![Recruiter company profile](docs/screenshots/11-recruiter-company-profile.png) | ![Recruiter interview management with email hidden](docs/screenshots/12-recruiter-interviews.png) |
 ## Technology
 
 | Area | Technology |
